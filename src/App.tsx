@@ -6,6 +6,8 @@ import { Tube, Move, BallSkin, TubeSkin, BackgroundTheme, PlayerProfile, RewardT
 import { generateLevel, generateDaily, dailyPoints, todayUTC, DailyConfig } from './utils/levels';
 import { LevelConfig } from './types/game';
 import { DailyVictoryModal } from './components/DailyVictoryModal';
+import { CheckInModal } from './components/CheckInModal';
+import { pendingDay, claimCheckIn } from './utils/checkin';
 import { maybeRequestReview } from './utils/review';
 import { saveBoard, clearBoard, loadBoard as loadSavedBoard, isValidSavedBoard, isSolvedColors, SavedBoard } from './utils/boardSave';
 import { CloudSave, isValidSave, mergeSaves, hasProgress } from './utils/cloudSave';
@@ -41,6 +43,17 @@ export default function App() {
   // Player Profile & Preferences
   const [profile, setProfile] = useState<PlayerProfile>(getPlayerProfile);
   const [isMuted, setIsMuted] = useState(false);
+  const [checkInDay, setCheckInDay] = useState<number | null>(pendingDay);
+  const handleClaimCheckIn = () => {
+    soundManager.playClick();
+    const out = claimCheckIn(progressRef.current);
+    if (out) {
+      setProgress(out.state);
+      queueCloudSave();
+      logEvent('checkin_claimed', { day: out.day + 1 });
+    }
+    setCheckInDay(null);
+  };
   const [reminderEnabled, setReminderEnabled] = useState(readReminder);
 
   // Coins, gems, XP, achievements
@@ -984,6 +997,8 @@ export default function App() {
         onReplay={handleReset}
         onDoubleScoreWithAd={handleDoubleScoreWithAd}
       />
+
+      <CheckInModal isOpen={checkInDay !== null && screen === 'home'} day={checkInDay ?? 0} onClaim={handleClaimCheckIn} />
 
       <DailyVictoryModal
         isOpen={showDailyVictory && screen === 'game' && mode === 'daily'}
