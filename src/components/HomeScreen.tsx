@@ -21,11 +21,13 @@ import {
   Settings,
   X,
   RefreshCw,
+  Shield,
 } from 'lucide-react';
 import { DailyState, liveDailyStreak } from '../utils/progress';
 import { dailyDifficultyFor, todayUTC } from '../utils/levels';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/pixelpocket.apps/';
+export const PRIVACY_URL = 'https://dpjha84.github.io/colorsort-privacy/';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.colorsort.odyssey';
 const APP_VERSION = '1.0.8';
 
@@ -304,6 +306,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={row}>
               <Instagram className="w-5 h-5 text-fuchsia-300" />
               <span className="flex-1 text-left">Follow us</span>
+            </a>
+            <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={row}>
+              <Shield className="w-5 h-5 text-slate-300" />
+              <span className="flex-1 text-left">Privacy policy</span>
             </a>
             {!isNative && (
               <button onClick={() => { setShowSettings(false); onOpenAndroidInstall(); }} className={row}>
