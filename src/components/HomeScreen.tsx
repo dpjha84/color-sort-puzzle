@@ -267,8 +267,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </button>
 
       {showSettings && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" onClick={() => setShowSettings(false)}>
-          <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-white/10 p-4 pb-6 flex flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-5" onClick={() => setShowSettings(false)}>
+          <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-3xl bg-slate-900 border border-white/10 p-4 flex flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-1 pb-2">
               <h2 className="text-lg font-black text-white">Settings</h2>
               <button onClick={() => setShowSettings(false)} aria-label="Close" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center active:scale-90"><X className="w-4 h-4 text-white" /></button>
