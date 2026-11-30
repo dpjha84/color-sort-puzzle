@@ -152,15 +152,10 @@ export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy
                     onClick={() => onBuy(s.id)}
                     disabled={!can}
                     className={`px-3 py-2 rounded-xl text-xs font-black transition-all active:scale-95 ${
-                      can ? (s.gems ? 'bg-cyan-500 text-slate-950' : 'bg-amber-400 text-slate-950') : 'bg-white/10 text-slate-500 cursor-not-allowed'
+                      can ? (s.gems ? 'bg-cyan-500 text-slate-950' : 'bg-slate-900 text-amber-300 border border-amber-400/70') : 'bg-white/10 text-slate-500 cursor-not-allowed'
                     }`}
                   >
-                    {full ? 'Full' : s.gems ? `${s.gems} 💎` : (
-                      <span className="inline-flex items-center gap-1.5">
-                        {s.coins}
-                        <span className={`inline-flex w-5 h-5 rounded-full items-center justify-center text-[12px] leading-none ${can ? 'bg-slate-900' : 'bg-white/10'}`}>🪙</span>
-                      </span>
-                    )}
+                    {full ? 'Full' : s.gems ? `${s.gems} 💎` : `${s.coins} 🪙`}
                   </button>
                 </div>
               );
