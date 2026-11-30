@@ -27,7 +27,7 @@ import { DailyState, liveDailyStreak } from '../utils/progress';
 import { dailyDifficultyFor, todayUTC } from '../utils/levels';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/pixelpocket.apps/';
-export const PRIVACY_URL = 'https://dpjha84.github.io/colorsort-privacy/';
+export const PRIVACY_URL = 'https://dpjha84.github.io/pixelpocket/colorsort/privacy.html';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.colorsort.odyssey';
 const APP_VERSION = '1.0.8';
 
