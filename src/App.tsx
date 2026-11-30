@@ -6,9 +6,9 @@ import { Tube, Move, BallSkin, TubeSkin, BackgroundTheme, PlayerProfile, RewardT
 import { generateLevel, generateDaily, dailyPoints, todayUTC, DailyConfig } from './utils/levels';
 import { LevelConfig } from './types/game';
 import { DailyVictoryModal } from './components/DailyVictoryModal';
+import { shouldAskReview, askReview, reviewInit } from './utils/review';
 import { CheckInModal } from './components/CheckInModal';
 import { pendingDay, claimCheckIn } from './utils/checkin';
-import { maybeRequestReview } from './utils/review';
 import { saveBoard, clearBoard, loadBoard as loadSavedBoard, isValidSavedBoard, isSolvedColors, SavedBoard } from './utils/boardSave';
 import { CloudSave, isValidSave, mergeSaves, hasProgress } from './utils/cloudSave';
 import { isBoardSolved, isTubeCompleted, getValidMoves, getHint } from './utils/solver';
@@ -54,6 +54,7 @@ export default function App() {
     }
     setCheckInDay(null);
   };
+  useEffect(() => { reviewInit(); }, []);
   const [reminderEnabled, setReminderEnabled] = useState(readReminder);
 
   // Coins, gems, XP, achievements
@@ -425,7 +426,6 @@ export default function App() {
       logEvent('level_end', { mode: 'campaign', success: true, level: currentLevel, stars, moves: movesCount + 1, time_s: timeSeconds, assisted: assistedRef.current });
       res.summary.unlocked.forEach((a) => unlockAchievement(a.id));
       queueCloudSave();
-      if (stars === 3) maybeRequestReview(res.state.stats.levelsWon);
 
       setTimeout(() => {
         soundManager.playVictory();
@@ -801,6 +801,12 @@ export default function App() {
   // Victory flow: trigger interstitial ad then next level
   // The victory screen stays up until the ad is closed (or skipped), then the next level loads.
   const handleNextLevelWithAd = () => {
+    // A happy win by an engaged player: ask for a review instead of showing an ad this time
+    if (mode === 'campaign' && shouldAskReview(lastStarsEarned, progressRef.current.stats.levelsWon)) {
+      askReview();
+      handleInterstitialAdCompleted();
+      return;
+    }
     adMobManager.showInterstitial(handleInterstitialAdCompleted);
   };
 
