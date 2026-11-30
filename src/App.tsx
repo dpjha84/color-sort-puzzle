@@ -65,6 +65,7 @@ export default function App() {
     saveProgress(p);
   };
   const [showRewardsModal, setShowRewardsModal] = useState(false);
+  const [rewardsTab, setRewardsTab] = useState<'ach' | 'shop'>('ach');
   // 'home' on launch; 'game' once the player taps Play. Game state stays alive while on home.
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [lastRewards, setLastRewards] = useState<VictoryRewards>({ coins: 0, xp: 0, unlocked: [], leveledUpTo: null });
@@ -869,6 +870,13 @@ export default function App() {
           }}
           onOpenRewards={() => {
             soundManager.playClick();
+            setRewardsTab('ach');
+            setShowRewardsModal(true);
+          }}
+          onOpenShop={() => {
+            soundManager.playClick();
+            logEvent('remove_ads_banner_tap');
+            setRewardsTab('shop');
             setShowRewardsModal(true);
           }}
           onOpenStats={() => {
@@ -902,7 +910,7 @@ export default function App() {
         levelLabel={mode === 'daily' ? 'Daily' : undefined}
         movesCount={movesCount}
         targetMoves={targetMoves}
-        onOpenRewards={() => setShowRewardsModal(true)}
+        onOpenRewards={() => { setRewardsTab('ach'); setShowRewardsModal(true); }}
         onOpenHome={() => {
           soundManager.playClick();
           goHome();
@@ -1081,6 +1089,7 @@ export default function App() {
 
       {/* Rewards: XP level, coins, gems, achievements, shop */}
       <RewardsModal
+        openTab={rewardsTab}
         isOpen={showRewardsModal}
         onClose={() => setShowRewardsModal(false)}
         progress={progress}

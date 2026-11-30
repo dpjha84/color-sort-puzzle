@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { useAdsRemoved } from '../utils/purchases';
 import { Share } from '@capacitor/share';
 import {
   Play,
@@ -43,6 +44,7 @@ interface HomeScreenProps {
   onOpenSkins: () => void;
   onOpenAndroidInstall: () => void;
   onToggleSound: () => void;
+  onOpenShop?: () => void;
   reminderOn?: boolean;
   onToggleReminder?: () => void;
   daily: DailyState;
@@ -67,6 +69,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSkins,
   onOpenAndroidInstall,
   onToggleSound,
+  onOpenShop,
   reminderOn,
   onToggleReminder,
   daily,
@@ -76,6 +79,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const [notice, setNotice] = useState<string | null>(null);
   const isNative = Capacitor.isNativePlatform();
+  const adFree = useAdsRemoved();
 
   // Daily challenge: ticks once a second so the countdown and the new-day rollover stay live
   const [now, setNow] = useState(() => Date.now());
@@ -180,6 +184,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span>{hasPlayed ? 'Continue' : 'Play'}</span>
           <span className="text-base font-bold opacity-70">· Level {level}</span>
         </button>
+
+        {isNative && !adFree && onOpenShop && (
+          <button onClick={onOpenShop} className="-mt-2 flex items-center gap-1.5 text-xs font-bold text-cyan-200 bg-white/10 border border-cyan-300/25 rounded-full px-3.5 py-1.5 active:scale-95 transition-transform">
+            🚫 Remove ads
+          </button>
+        )}
 
         {/* Daily challenge: title row + action row, so nothing gets squeezed on narrow screens */}
         <div className="w-full rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/10 to-fuchsia-500/10 px-3.5 py-3 flex flex-col gap-2.5">

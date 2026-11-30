@@ -10,10 +10,12 @@ interface Props {
   progress: ProgressState;
   onBuy: (item: ShopItem) => void;
   onAdFreeBought: () => void;
+  openTab?: 'ach' | 'shop'; // tab to show each time the modal opens
 }
 
-export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy, onAdFreeBought }) => {
+export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy, onAdFreeBought, openTab }) => {
   const [tab, setTab] = useState<'ach' | 'shop'>('ach');
+  useEffect(() => { if (isOpen) setTab(openTab ?? 'ach'); }, [isOpen, openTab]);
   const adFree = useAdsRemoved();
   const [price, setPrice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
