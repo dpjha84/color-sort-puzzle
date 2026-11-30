@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { logEvent } from './utils/analytics';
+import { reminderOn as readReminder, setReminder, syncReminders } from './utils/reminders';
 import { claimAdFreeBonus } from './utils/purchases';
 import { Tube, Move, BallSkin, TubeSkin, BackgroundTheme, PlayerProfile, RewardType } from './types/game';
 import { generateLevel, generateDaily, dailyPoints, todayUTC, DailyConfig } from './utils/levels';
@@ -40,6 +41,7 @@ export default function App() {
   // Player Profile & Preferences
   const [profile, setProfile] = useState<PlayerProfile>(getPlayerProfile);
   const [isMuted, setIsMuted] = useState(false);
+  const [reminderEnabled, setReminderEnabled] = useState(readReminder);
 
   // Coins, gems, XP, achievements
   const [progress, setProgressState] = useState<ProgressState>(() => loadProgress(getPlayerProfile().currentLevel));
@@ -332,6 +334,15 @@ export default function App() {
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
+
+  // Evening reminder: keep the next week of notifications in step with today's daily status and streak
+  useEffect(() => {
+    syncReminders(progress.daily);
+  }, [progress.daily.lastDate, progress.daily.streak, progress.daily.freezes]);
+  const handleToggleReminder = async () => {
+    soundManager.playClick();
+    setReminderEnabled(await setReminder(!reminderEnabled, progressRef.current.daily));
+  };
 
   // Handle Sound Mute Toggle
   const handleToggleSound = () => {
@@ -860,6 +871,8 @@ export default function App() {
             setShowAndroidInstallModal(true);
           }}
           onToggleSound={handleToggleSound}
+          reminderOn={reminderEnabled}
+          onToggleReminder={handleToggleReminder}
           daily={progress.daily}
           hasDailyLeaderboard={hasDailyLeaderboard()}
           onStartDaily={() => { soundManager.playClick(); startDaily(); }}

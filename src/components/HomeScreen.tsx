@@ -8,6 +8,7 @@ import {
   Trophy,
   Palette,
   Volume2,
+  Bell,
   VolumeX,
   Smartphone,
   Instagram,
@@ -42,6 +43,8 @@ interface HomeScreenProps {
   onOpenSkins: () => void;
   onOpenAndroidInstall: () => void;
   onToggleSound: () => void;
+  reminderOn?: boolean;
+  onToggleReminder?: () => void;
   daily: DailyState;
   hasDailyLeaderboard: boolean;
   onStartDaily: () => void;
@@ -64,6 +67,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSkins,
   onOpenAndroidInstall,
   onToggleSound,
+  reminderOn,
+  onToggleReminder,
   daily,
   hasDailyLeaderboard,
   onStartDaily,
@@ -253,6 +258,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 active:opacity-70">
               <Instagram className="w-4 h-4 text-fuchsia-300" /> Follow us
             </a>
+            {isNative && onToggleReminder && (
+              <button onClick={onToggleReminder} aria-pressed={!!reminderOn} className="flex items-center gap-1.5 active:opacity-70">
+                <Bell className="w-4 h-4 text-cyan-300" /> Reminder {reminderOn ? 'on' : 'off'}
+              </button>
+            )}
             <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 active:opacity-70">
               <Star className="w-4 h-4 text-amber-300" /> Rate us
             </a>

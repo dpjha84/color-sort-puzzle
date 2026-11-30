@@ -7,6 +7,12 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  plugins: {
+    LocalNotifications: {
+      smallIcon: 'ic_stat_notify',
+      iconColor: '#22d3ee',
+    },
+  },
   android: {
     backgroundColor: '#020617',
     allowMixedContent: true,
