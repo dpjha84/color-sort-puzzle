@@ -23,6 +23,11 @@ allprojects {
         google()
         mavenCentral()
     }
+    // Play Games Services v1 is shut down in May 2027. This game uses PGS v2
+    // (play-services-games-v2) only, so never let the v1 SDK in, even transitively.
+    configurations.configureEach {
+        exclude group: 'com.google.android.gms', module: 'play-services-games'
+    }
 }
 
 task clean(type: Delete) {

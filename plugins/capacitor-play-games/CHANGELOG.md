@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-09
+
+### Fixed
+
+- Android re-checks Play Games Services v2 authentication (`isAuthenticated()`)
+  every time the app resumes, as Google's PGS v1 to v2 migration guide requires.
+  A sign-in or sign-out that happened while the game was in the background now
+  emits `signInStateChanged` (sign-out reason `"signed_out"`). The event was
+  documented for system-driven changes but was previously only emitted by
+  `signIn()`.
+- The Play Games Services v2 SDK version can be set from the app's root Gradle
+  properties (`playServicesGamesV2Version`), so the app and plugin share one version.
+
 ## [0.3.3] - 2026-10-18
 
 ### Fixed

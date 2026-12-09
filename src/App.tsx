@@ -37,7 +37,7 @@ import { VictoryRewards } from './types/game';
 import {
   ProgressState, ShopItem, loadProgress, saveProgress, applyWin, applyStat, applyPurchase, playerLevel, applyDailyWin, DailyResult,
 } from './utils/progress';
-import { unlockAchievement, submitScore, syncProgress, submitDailyScore, showDailyLeaderboard, hasDailyLeaderboard, getLastIssue, getCloudStatus, loadCloudSave, saveCloudSave } from './utils/playGames';
+import { unlockAchievement, submitScore, syncProgress, submitDailyScore, showDailyLeaderboard, hasDailyLeaderboard, getLastIssue, getCloudStatus, loadCloudSave, saveCloudSave, onPlayGamesSignedIn } from './utils/playGames';
 
 export default function App() {
   // Player Profile & Preferences
@@ -287,6 +287,15 @@ export default function App() {
     await saveNow();
     return getCloudStatus();
   };
+  // Signed in to Play Games after launch (interactive sign-in, or restored on resume):
+  // push achievements/score and sync the cloud save then, instead of waiting for the next launch.
+  const onSignedInRef = useRef<() => void>(() => {});
+  onSignedInRef.current = () => {
+    syncProgress(Object.keys(progressRef.current.unlocked), getPlayerProfile().totalScore);
+    syncCloud();
+  };
+  useEffect(() => onPlayGamesSignedIn(() => onSignedInRef.current()), []);
+
   useEffect(() => {
     syncCloud();
     const onHide = () => {

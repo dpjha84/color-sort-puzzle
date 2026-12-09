@@ -1,5 +1,6 @@
 package com.idleflowgames.playgames
 
+import com.getcapacitor.JSObject
 import com.getcapacitor.PluginCall
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -51,6 +52,7 @@ internal class SignInModule(plugin: PlayGamesPlugin) : PgsModule(plugin) {
 
     fun isSignedIn(call: PluginCall) {
         signInClient.isAuthenticated.bind(call, "auth check failed") { result ->
+            lastSignedIn = result.isAuthenticated
             jsObject { put("signedIn", result.isAuthenticated) }
         }
     }
@@ -74,30 +76,68 @@ internal class SignInModule(plugin: PlayGamesPlugin) : PgsModule(plugin) {
         }
     }
 
-    private fun resolveWithPlayer(call: PluginCall, deadline: ReadDeadline?) {
-        playersClient.currentPlayer.addOnCompleteListener { task ->
-            // Signed in but profile lookup failed: report signed-in, no profile.
-            val player = task.takeIf { it.isSuccessful }
-                ?.let { runCatching { it.result?.toJsObject() }.getOrNull() }
-            val body = jsObject {
-                put("signedIn", true)
-                if (player != null) put("player", player)
+    /**
+     * PGS v2 migration guide: the signed-in state can change while the game is in
+     * the background (e.g. the player signs out of Play Games in system settings),
+     * so re-check `isAuthenticated()` on every resume and emit a change event.
+     * Does nothing until the app has made its first sign-in attempt.
+     */
+    fun recheckOnResume() {
+        if (lastSignedIn == null) return
+        try {
+            signInClient.isAuthenticated.addOnCompleteListener { task ->
+                if (!task.isSuccessful) return@addOnCompleteListener
+                val now = task.result?.isAuthenticated == true
+                if (now == lastSignedIn) return@addOnCompleteListener
+                if (now) {
+                    withSignedInBody { body -> emit(body, signedIn = true) }
+                } else {
+                    emit(signedOutBody("signed_out"), signedIn = false)
+                }
             }
-            answer(deadline) { emitAndResolve(call, body) }
+        } catch (@Suppress("SwallowedException") e: Exception) {
+            // Play Services unavailable: keep the last reported state.
         }
     }
 
-    private fun resolveSignedOut(call: PluginCall, reason: String) {
-        emitAndResolve(call, jsObject {
-            put("signedIn", false)
-            put("reason", reason)
-        })
+    private fun resolveWithPlayer(call: PluginCall, deadline: ReadDeadline?) {
+        withSignedInBody { body -> answer(deadline) { emitAndResolve(call, body, signedIn = true) } }
     }
 
-    private fun emitAndResolve(call: PluginCall, body: com.getcapacitor.JSObject) {
+    /** Build the signed-in payload; a failed profile lookup still reports signed-in, no profile. */
+    private fun withSignedInBody(onReady: (JSObject) -> Unit) {
+        playersClient.currentPlayer.addOnCompleteListener { task ->
+            val player = task.takeIf { it.isSuccessful }
+                ?.let { runCatching { it.result?.toJsObject() }.getOrNull() }
+            onReady(jsObject {
+                put("signedIn", true)
+                if (player != null) put("player", player)
+            })
+        }
+    }
+
+    private fun signedOutBody(reason: String) = jsObject {
+        put("signedIn", false)
+        put("reason", reason)
+    }
+
+    private fun resolveSignedOut(call: PluginCall, reason: String) {
+        emitAndResolve(call, signedOutBody(reason), signedIn = false)
+    }
+
+    private fun emit(body: JSObject, signedIn: Boolean) {
+        lastSignedIn = signedIn
         plugin.emit("signInStateChanged", body)
+    }
+
+    private fun emitAndResolve(call: PluginCall, body: JSObject, signedIn: Boolean) {
+        emit(body, signedIn)
         call.resolve(body)
     }
+
+    /** Last state reported to JS; null until the first sign-in attempt answers. */
+    @Volatile
+    private var lastSignedIn: Boolean? = null
 
     private companion object {
         const val SILENT_AUTH_TIMEOUT_MS = 30_000L
