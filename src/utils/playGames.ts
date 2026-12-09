@@ -50,6 +50,7 @@ export function initPlayGames(): Promise<void> {
       try {
         await PlayGames.initialize();
         const r = await PlayGames.signIn(); // silent
+        knownSignedIn = r.signedIn;
         if (!r.signedIn) lastIssue = `Not signed in (${r.reason ?? 'unknown'})`;
       } catch (e) {
         lastIssue = errText(e);
@@ -57,6 +58,29 @@ export function initPlayGames(): Promise<void> {
     })();
   }
   return ready;
+}
+
+// Sign-in state as last reported by Play Games (undefined until the startup sign-in answers).
+let knownSignedIn: boolean | undefined;
+
+/**
+ * Calls `onSignedIn` whenever the player goes from signed out to signed in after launch: an interactive
+ * sign-in, or Play Games re-checking on resume (PGS v2 re-validates sign-in every time the app comes back).
+ * Also records sign-outs made outside the game. Returns an unsubscribe function.
+ */
+export function onPlayGamesSignedIn(onSignedIn: () => void): () => void {
+  if (!native()) return () => {};
+  const handle = PlayGames.addListener('signInStateChanged', (e) => {
+    const was = knownSignedIn;
+    knownSignedIn = e.signedIn;
+    if (e.signedIn) {
+      lastIssue = '';
+      if (was === false) onSignedIn();
+    } else {
+      lastIssue = `Not signed in (${e.reason ?? 'unknown'})`;
+    }
+  });
+  return () => { handle.then((h) => h.remove()).catch(() => {}); };
 }
 
 async function signedIn(): Promise<boolean> {

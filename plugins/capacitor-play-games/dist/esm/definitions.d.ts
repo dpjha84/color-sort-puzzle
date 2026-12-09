@@ -15,7 +15,7 @@ export interface SignInResult {
     /** The player profile, present only when `signedIn` is true. */
     player?: PlayerInfo;
     /** Expected reason no account was authenticated. Native service errors reject. */
-    reason?: "cancelled" | "unavailable" | "not_authenticated";
+    reason?: "cancelled" | "unavailable" | "not_authenticated" | "signed_out";
 }
 /** A saved-game snapshot together with its serialized payload. */
 export interface Snapshot {

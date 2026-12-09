@@ -1,0 +1,15 @@
+const store: Record<string,string> = {};
+(globalThis as any).localStorage = { getItem:(k:string)=>store[k]??null, setItem:(k:string,v:string)=>{store[k]=v} };
+const { pendingDay, claimCheckIn } = await import('../src/utils/checkin');
+const p:any = { coins:0, gems:0, daily:{ freezes:2 } };
+const ok=(c:boolean,m:string)=>{ if(!c){console.error('FAIL',m);process.exit(1)} };
+ok(pendingDay('2026-12-01')===0,'fresh=day1');
+let r=claimCheckIn(p,'2026-12-01')!; ok(r.state.coins===50,'d1 coins');
+ok(pendingDay('2026-12-01')===null,'no double claim');
+ok(pendingDay('2026-12-02')===1,'next day=day2');
+ok(pendingDay('2026-12-04')===0,'gap resets');
+for(let d=2;d<=7;d++) r=claimCheckIn(r.state,`2026-12-0${d}`)!;
+ok(r.day===6 && r.state.daily.freezes===2,'day7 freeze capped');
+ok(pendingDay('2026-12-08')===0,'cycle restarts after 7');
+ok(pendingDay('2026-11-30')===0,'month boundary');
+console.log('checkin ok');

@@ -29,6 +29,11 @@ class PlayGamesPlugin : Plugin() {
         runCatching { PlayGamesSdk.initialize(context) }
     }
 
+    override fun handleOnResume() {
+        super.handleOnResume()
+        signIn.recheckOnResume()
+    }
+
     /** Expose listener emission to modules; `notifyListeners` is protected. */
     internal fun emit(event: String, data: JSObject) =
         notifyListeners(event, data)

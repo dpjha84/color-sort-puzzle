@@ -10,10 +10,12 @@ interface Props {
   progress: ProgressState;
   onBuy: (item: ShopItem) => void;
   onAdFreeBought: () => void;
+  openTab?: 'ach' | 'shop'; // tab to show each time the modal opens
 }
 
-export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy, onAdFreeBought }) => {
+export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy, onAdFreeBought, openTab }) => {
   const [tab, setTab] = useState<'ach' | 'shop'>('ach');
+  useEffect(() => { if (isOpen) setTab(openTab ?? 'ach'); }, [isOpen, openTab]);
   const adFree = useAdsRemoved();
   const [price, setPrice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,7 +152,7 @@ export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy
                     onClick={() => onBuy(s.id)}
                     disabled={!can}
                     className={`px-3 py-2 rounded-xl text-xs font-black transition-all active:scale-95 ${
-                      can ? (s.gems ? 'bg-cyan-500 text-slate-950' : 'bg-amber-400 text-slate-950') : 'bg-white/10 text-slate-500 cursor-not-allowed'
+                      can ? (s.gems ? 'bg-cyan-500 text-slate-950' : 'bg-slate-900 text-amber-300 border border-amber-400/70') : 'bg-white/10 text-slate-500 cursor-not-allowed'
                     }`}
                   >
                     {full ? 'Full' : s.gems ? `${s.gems} 💎` : `${s.coins} 🪙`}

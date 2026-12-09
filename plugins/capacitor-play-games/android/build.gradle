@@ -7,7 +7,7 @@ ext {
     androidxEspressoCoreVersion = project.hasProperty('androidxEspressoCoreVersion') ? rootProject.ext.androidxEspressoCoreVersion : '3.7.0'
     // play-services-games-v2:22.0.0 raised the SDK's own minSdk to 24, which is
     // why this module's minSdkVersion floor below cannot drop back to 21.
-    playServicesGamesV2Version = '22.1.0'
+    playServicesGamesV2Version = rootProject.ext.has('playServicesGamesV2Version') ? rootProject.ext.playServicesGamesV2Version : '22.1.0'
 }
 
 buildscript {

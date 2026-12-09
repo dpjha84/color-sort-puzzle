@@ -12,8 +12,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         manifestPlaceholders = [admobAppId: "ca-app-pub-9351754143985661~5215148638"]
-        versionCode 10
-        versionName "1.0.8"
+        versionCode 20
+        versionName "1.0.9"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -62,6 +62,8 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    // Play Games Services v2 (MainApplication initializes the SDK)
+    implementation "com.google.android.gms:play-services-games-v2:$playServicesGamesV2Version"
 }
 
 apply from: 'capacitor.build.gradle'

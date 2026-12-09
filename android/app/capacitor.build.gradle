@@ -13,6 +13,7 @@ dependencies {
     implementation project(':capacitor-community-in-app-review')
     implementation project(':capacitor-firebase-analytics')
     implementation project(':capacitor-firebase-crashlytics')
+    implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-share')
     implementation project(':capgo-native-purchases')
     implementation project(':idleflowgames-capacitor-play-games')

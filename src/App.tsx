@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { logEvent } from './utils/analytics';
+import { reminderOn as readReminder, setReminder, syncReminders } from './utils/reminders';
 import { claimAdFreeBonus } from './utils/purchases';
 import { Tube, Move, BallSkin, TubeSkin, BackgroundTheme, PlayerProfile, RewardType } from './types/game';
 import { generateLevel, generateDaily, dailyPoints, todayUTC, DailyConfig } from './utils/levels';
 import { LevelConfig } from './types/game';
 import { DailyVictoryModal } from './components/DailyVictoryModal';
-import { maybeRequestReview } from './utils/review';
+import { shouldAskReview, askReview, reviewInit } from './utils/review';
+import { CheckInModal } from './components/CheckInModal';
+import { pendingDay, claimCheckIn } from './utils/checkin';
 import { saveBoard, clearBoard, loadBoard as loadSavedBoard, isValidSavedBoard, isSolvedColors, SavedBoard } from './utils/boardSave';
 import { CloudSave, isValidSave, mergeSaves, hasProgress } from './utils/cloudSave';
 import { isBoardSolved, isTubeCompleted, getValidMoves, getHint } from './utils/solver';
@@ -34,12 +37,25 @@ import { VictoryRewards } from './types/game';
 import {
   ProgressState, ShopItem, loadProgress, saveProgress, applyWin, applyStat, applyPurchase, playerLevel, applyDailyWin, DailyResult,
 } from './utils/progress';
-import { unlockAchievement, submitScore, syncProgress, submitDailyScore, showDailyLeaderboard, hasDailyLeaderboard, getLastIssue, getCloudStatus, loadCloudSave, saveCloudSave } from './utils/playGames';
+import { unlockAchievement, submitScore, syncProgress, submitDailyScore, showDailyLeaderboard, hasDailyLeaderboard, getLastIssue, getCloudStatus, loadCloudSave, saveCloudSave, onPlayGamesSignedIn } from './utils/playGames';
 
 export default function App() {
   // Player Profile & Preferences
   const [profile, setProfile] = useState<PlayerProfile>(getPlayerProfile);
   const [isMuted, setIsMuted] = useState(false);
+  const [checkInDay, setCheckInDay] = useState<number | null>(pendingDay);
+  const handleClaimCheckIn = () => {
+    soundManager.playClick();
+    const out = claimCheckIn(progressRef.current);
+    if (out) {
+      setProgress(out.state);
+      queueCloudSave();
+      logEvent('checkin_claimed', { day: out.day + 1 });
+    }
+    setCheckInDay(null);
+  };
+  useEffect(() => { reviewInit(); }, []);
+  const [reminderEnabled, setReminderEnabled] = useState(readReminder);
 
   // Coins, gems, XP, achievements
   const [progress, setProgressState] = useState<ProgressState>(() => loadProgress(getPlayerProfile().currentLevel));
@@ -50,6 +66,7 @@ export default function App() {
     saveProgress(p);
   };
   const [showRewardsModal, setShowRewardsModal] = useState(false);
+  const [rewardsTab, setRewardsTab] = useState<'ach' | 'shop'>('ach');
   // 'home' on launch; 'game' once the player taps Play. Game state stays alive while on home.
   const [screen, setScreen] = useState<'home' | 'game'>('home');
   const [lastRewards, setLastRewards] = useState<VictoryRewards>({ coins: 0, xp: 0, unlocked: [], leveledUpTo: null });
@@ -270,6 +287,15 @@ export default function App() {
     await saveNow();
     return getCloudStatus();
   };
+  // Signed in to Play Games after launch (interactive sign-in, or restored on resume):
+  // push achievements/score and sync the cloud save then, instead of waiting for the next launch.
+  const onSignedInRef = useRef<() => void>(() => {});
+  onSignedInRef.current = () => {
+    syncProgress(Object.keys(progressRef.current.unlocked), getPlayerProfile().totalScore);
+    syncCloud();
+  };
+  useEffect(() => onPlayGamesSignedIn(() => onSignedInRef.current()), []);
+
   useEffect(() => {
     syncCloud();
     const onHide = () => {
@@ -332,6 +358,15 @@ export default function App() {
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
+
+  // Evening reminder: keep the next week of notifications in step with today's daily status and streak
+  useEffect(() => {
+    syncReminders(progress.daily);
+  }, [progress.daily.lastDate, progress.daily.streak, progress.daily.freezes]);
+  const handleToggleReminder = async () => {
+    soundManager.playClick();
+    setReminderEnabled(await setReminder(!reminderEnabled, progressRef.current.daily));
+  };
 
   // Handle Sound Mute Toggle
   const handleToggleSound = () => {
@@ -400,7 +435,6 @@ export default function App() {
       logEvent('level_end', { mode: 'campaign', success: true, level: currentLevel, stars, moves: movesCount + 1, time_s: timeSeconds, assisted: assistedRef.current });
       res.summary.unlocked.forEach((a) => unlockAchievement(a.id));
       queueCloudSave();
-      if (stars === 3) maybeRequestReview(res.state.stats.levelsWon);
 
       setTimeout(() => {
         soundManager.playVictory();
@@ -776,6 +810,12 @@ export default function App() {
   // Victory flow: trigger interstitial ad then next level
   // The victory screen stays up until the ad is closed (or skipped), then the next level loads.
   const handleNextLevelWithAd = () => {
+    // A happy win by an engaged player: ask for a review instead of showing an ad this time
+    if (mode === 'campaign' && shouldAskReview(lastStarsEarned, progressRef.current.stats.levelsWon)) {
+      askReview();
+      handleInterstitialAdCompleted();
+      return;
+    }
     adMobManager.showInterstitial(handleInterstitialAdCompleted);
   };
 
@@ -845,6 +885,13 @@ export default function App() {
           }}
           onOpenRewards={() => {
             soundManager.playClick();
+            setRewardsTab('ach');
+            setShowRewardsModal(true);
+          }}
+          onOpenShop={() => {
+            soundManager.playClick();
+            logEvent('remove_ads_banner_tap');
+            setRewardsTab('shop');
             setShowRewardsModal(true);
           }}
           onOpenStats={() => {
@@ -860,6 +907,8 @@ export default function App() {
             setShowAndroidInstallModal(true);
           }}
           onToggleSound={handleToggleSound}
+          reminderOn={reminderEnabled}
+          onToggleReminder={handleToggleReminder}
           daily={progress.daily}
           hasDailyLeaderboard={hasDailyLeaderboard()}
           onStartDaily={() => { soundManager.playClick(); startDaily(); }}
@@ -876,7 +925,7 @@ export default function App() {
         levelLabel={mode === 'daily' ? 'Daily' : undefined}
         movesCount={movesCount}
         targetMoves={targetMoves}
-        onOpenRewards={() => setShowRewardsModal(true)}
+        onOpenRewards={() => { setRewardsTab('ach'); setShowRewardsModal(true); }}
         onOpenHome={() => {
           soundManager.playClick();
           goHome();
@@ -972,6 +1021,8 @@ export default function App() {
         onDoubleScoreWithAd={handleDoubleScoreWithAd}
       />
 
+      <CheckInModal isOpen={checkInDay !== null && screen === 'home'} day={checkInDay ?? 0} onClaim={handleClaimCheckIn} />
+
       <DailyVictoryModal
         isOpen={showDailyVictory && screen === 'game' && mode === 'daily'}
         date={dailyCfg?.date ?? ''}
@@ -1053,6 +1104,7 @@ export default function App() {
 
       {/* Rewards: XP level, coins, gems, achievements, shop */}
       <RewardsModal
+        openTab={rewardsTab}
         isOpen={showRewardsModal}
         onClose={() => setShowRewardsModal(false)}
         progress={progress}
