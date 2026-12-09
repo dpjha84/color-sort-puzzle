@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useAdsRemoved, refreshEntitlement } from '../utils/purchases';
+import { useAdsPaused } from '../utils/admob';
 import { Share } from '@capacitor/share';
 import {
   Play,
@@ -91,6 +92,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [showSettings, setShowSettings] = useState(false);
   const isNative = Capacitor.isNativePlatform();
   const adFree = useAdsRemoved();
+  const adsOff = useAdsPaused();
 
   // Daily challenge: ticks once a second so the countdown and the new-day rollover stay live
   const [now, setNow] = useState(() => Date.now());
@@ -203,7 +205,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span className="text-base font-bold opacity-70">· Level {level}</span>
         </button>
 
-        {isNative && !adFree && onOpenShop && (
+        {isNative && !adFree && !adsOff && onOpenShop && (
           <button onClick={onOpenShop} className="-mt-2 flex items-center gap-1.5 text-xs font-bold text-cyan-200 bg-white/10 border border-cyan-300/25 rounded-full px-3.5 py-1.5 active:scale-95 transition-transform">
             🚫 Remove ads
           </button>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { RotateCcw, PlusCircle, Undo2, Film, Sparkles } from 'lucide-react';
 import { soundManager } from '../utils/audio';
+import { useAdsPaused } from '../utils/admob';
 
 interface FailedModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export const FailedModal: React.FC<FailedModalProps> = ({
   onWatchAdForTube,
   onWatchAdForUndo,
 }) => {
+  const free = useAdsPaused();
   if (!isOpen) return null;
 
   const startAd = (action: 'tube' | 'undo') => {
@@ -53,10 +55,10 @@ export const FailedModal: React.FC<FailedModalProps> = ({
             {/* In-Game Ad Sponsor Banner */}
             <div className="w-full my-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2 text-left">
-                <span className="text-xl">📺</span>
+                <span className="text-xl">{free ? '🎁' : '📺'}</span>
                 <div>
                   <div className="text-[11px] font-bold text-white flex items-center gap-1">
-                    <span>Watch a short ad to revive</span>
+                    <span>{free ? 'Revive for free' : 'Watch a short ad to revive'}</span>
                     <Sparkles className="w-3 h-3 text-amber-400" />
                   </div>
                   <div className="text-[10px] text-slate-400">Keep your current progress</div>
@@ -76,11 +78,10 @@ export const FailedModal: React.FC<FailedModalProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <PlusCircle className="w-4 h-4 text-emerald-200" />
-                  <span>Watch Ad: Add +1 Tube</span>
+                  <span>{free ? 'Add +1 Tube' : 'Watch Ad: Add +1 Tube'}</span>
                 </div>
                 <div className="flex items-center gap-1 text-[10px] bg-black/25 px-2 py-0.5 rounded-full">
-                  <Film className="w-3 h-3" />
-                  <span>Ad</span>
+                  {free ? <span>Free</span> : <><Film className="w-3 h-3" /><span>Ad</span></>}
                 </div>
               </button>
 
@@ -91,11 +92,10 @@ export const FailedModal: React.FC<FailedModalProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Undo2 className="w-4 h-4 text-blue-200" />
-                  <span>Watch Ad: Rewind 5 Moves</span>
+                  <span>{free ? 'Rewind 5 Moves' : 'Watch Ad: Rewind 5 Moves'}</span>
                 </div>
                 <div className="flex items-center gap-1 text-[10px] bg-black/25 px-2 py-0.5 rounded-full">
-                  <Film className="w-3 h-3" />
-                  <span>Ad</span>
+                  {free ? <span>Free</span> : <><Film className="w-3 h-3" /><span>Ad</span></>}
                 </div>
               </button>
 

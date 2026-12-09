@@ -9,6 +9,7 @@
  *  - TESTING: builds use Google's official TEST ad units unless VITE_ADMOB_TESTING=false is set
  *    at build time (the release workflow does this). Never tap your own live ads.
  */
+import { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { setAnalyticsEnabled } from './analytics';
 import { adsRemoved } from './purchases';
@@ -38,6 +39,24 @@ const TEST = {
 const isTesting = import.meta.env.VITE_ADMOB_TESTING !== 'false';
 const IDS = isTesting ? TEST : LIVE;
 
+/**
+ * AdMob account suspended until 5 Jan 2027. Until this moment the app makes NO ad requests and every
+ * ad-gated reward is free. After it, ads switch back on by themselves (no app update or restart
+ * needed): the paused app re-checks the clock every 15 minutes and whenever it comes to the foreground.
+ * 6 Jan 00:00 UTC leaves a margin after the suspension ends, whatever time of day it lifts.
+ */
+export const ADS_RESUME_AT = Date.UTC(2027, 0, 6);
+export const adsPaused = (): boolean => Date.now() < ADS_RESUME_AT;
+const PAUSE_CHECK_MS = 15 * 60 * 1000;
+
+const pauseListeners = new Set<Listener>();
+const subscribePause = (l: Listener) => {
+  pauseListeners.add(l);
+  return () => { pauseListeners.delete(l); };
+};
+/** React hook: true while ads are paused; re-renders when they come back. */
+export const useAdsPaused = (): boolean => useSyncExternalStore(subscribePause, adsPaused, adsPaused);
+
 export const BANNER_HEIGHT_PX = 50;
 const RETRY_MS = 45_000;
 const LOG_MAX = 80;
@@ -66,6 +85,8 @@ class AdMobManager {
   private rewardedLoading = false;
   private rewardedBusy = false;
   private rewardedRetry: ReturnType<typeof setTimeout> | null = null;
+  // False until AdMob fills a rewarded ad this session (e.g. account still suspended, or offline).
+  private rewardedEverLoaded = false;
 
   // Diagnostics (viewable from the hidden debug panel)
   private logLines: string[] = [];
@@ -141,22 +162,59 @@ class AdMobManager {
         } catch {
           setAnalyticsEnabled(true);
         }
-        await AdMob.initialize({ initializeForTesting: isTesting });
-        this.ready = true;
-        this.log(`init ok (testing=${isTesting})`);
-        this.preloadInterstitial();
-        this.preloadRewarded();
-        window.addEventListener('online', () => {
-          this.log('network online');
-          this.showBanner();
-          this.preloadInterstitial();
-          this.preloadRewarded();
-        });
+        if (adsPaused()) {
+          this.log(`ads paused until ${new Date(ADS_RESUME_AT).toISOString()} (no ad requests)`);
+          this.watchForResume();
+          return;
+        }
+        await this.startAds();
       } catch (e) {
         this.log(`init failed: ${String(e).slice(0, 80)}`);
       }
     })();
     return this.initPromise;
+  }
+
+  /** Initializes the ads SDK and preloads ads. Runs once: at launch, or when the pause ends. */
+  private startAdsPromise: Promise<void> | null = null;
+  private startAds(): Promise<void> {
+    if (!this.startAdsPromise) {
+      this.startAdsPromise = (async () => {
+        try {
+          await AdMob.initialize({ initializeForTesting: isTesting });
+          this.ready = true;
+          this.log(`init ok (testing=${isTesting})`);
+          this.preloadInterstitial();
+          this.preloadRewarded();
+          this.showBanner();
+          window.addEventListener('online', () => {
+            this.log('network online');
+            this.showBanner();
+            this.preloadInterstitial();
+            this.preloadRewarded();
+          });
+        } catch (e) {
+          this.startAdsPromise = null; // let the next resume check try again
+          this.log(`ads init failed: ${String(e).slice(0, 80)}`);
+        }
+      })();
+    }
+    return this.startAdsPromise;
+  }
+
+  /** While paused: re-check the clock regularly and on every return to the foreground, then switch ads on. */
+  private watchForResume(): void {
+    const check = () => {
+      if (adsPaused()) return;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      this.log('ads pause over: starting ads');
+      pauseListeners.forEach((l) => l());
+      this.startAds();
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    const timer = setInterval(check, PAUSE_CHECK_MS);
+    document.addEventListener('visibilitychange', onVisible);
   }
 
   // ---------- banner ----------
@@ -168,7 +226,7 @@ class AdMobManager {
   }
 
   public async showBanner(): Promise<void> {
-    if (!this.isNative() || this.bannerShown || adsRemoved()) return;
+    if (!this.isNative() || this.bannerShown || adsRemoved() || adsPaused()) return;
     await this.init();
     if (!this.ready || !this.online()) return;
     try {
@@ -213,7 +271,7 @@ class AdMobManager {
    */
   public async showInterstitial(onDone: () => void): Promise<void> {
     this.log('showInterstitial requested (tap)');
-    if (!this.isNative() || adsRemoved()) return onDone();
+    if (!this.isNative() || adsRemoved() || adsPaused()) return onDone();
     if (this.interstitialBusy) return; // ignore repeated taps while an ad is in progress
     const since = Date.now() - this.lastAdShownAt;
     if (since < INTERSTITIAL_COOLDOWN_MS) {
@@ -260,6 +318,7 @@ class AdMobManager {
     AdMob.prepareRewardVideoAd({ adId: IDS.rewarded, isTesting })
       .then(() => {
         this.rewardedLoaded = true;
+        this.rewardedEverLoaded = true;
         this.log('rewarded preloaded');
       })
       .catch((e) => {
@@ -279,14 +338,24 @@ class AdMobManager {
   /**
    * Shows a rewarded ad. onReward fires only if the user earned the reward.
    * onUnavailable fires immediately if no ad is ready (never blocks on the network).
+   * While ads are paused, or if AdMob has not served a single rewarded ad this session, the reward is
+   * granted for free so the game never depends on ads being available.
    */
   public async showRewarded(onReward: () => void, onUnavailable: () => void): Promise<void> {
     this.log('showRewarded requested (tap)');
     if (!this.isNative()) return onReward();
+    if (adsPaused()) {
+      this.log('ads paused -> reward granted free');
+      return onReward();
+    }
     if (this.rewardedBusy) return;
     if (!this.rewardedLoaded) {
-      this.log('rewarded not ready');
       this.preloadRewarded();
+      if (!this.rewardedEverLoaded) {
+        this.log('no rewarded ad served yet this session -> reward granted free');
+        return onReward();
+      }
+      this.log('rewarded not ready');
       return onUnavailable();
     }
     this.rewardedBusy = true;

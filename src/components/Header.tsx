@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAdsPaused } from '../utils/admob';
 import {
   RotateCcw,
   Undo2,
@@ -66,6 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
   xpPercent,
   onSecretTap,
 }) => {
+  const adBadge = useAdsPaused() ? '+' : 'AD';
   return (
     <header className="w-full max-w-4xl mx-auto px-4 py-2 shrink-0 select-none">
       {/* Top Bar: Brand, Level Info, and Utility Icons */}
@@ -159,7 +161,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative w-11 h-11 rounded-2xl bg-white/10 group-hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/90 shadow-md">
             <Undo2 className="w-5 h-5 text-blue-300" />
             <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-blue-500 text-[9px] font-bold text-white flex items-center justify-center">
-              {undosRemaining > 0 ? undosRemaining : 'AD'}
+              {undosRemaining > 0 ? undosRemaining : adBadge}
             </span>
           </div>
           <span className="text-[10px] font-semibold text-white/70 max-w-full truncate">Undo</span>
@@ -190,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative w-11 h-11 rounded-2xl bg-amber-500/20 group-hover:bg-amber-500/30 border border-amber-400/40 flex items-center justify-center text-amber-300 shadow-md">
             <Lightbulb className="w-5 h-5 text-amber-400" />
             <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-amber-500 text-[9px] font-bold text-white flex items-center justify-center">
-              {hintsRemaining > 0 ? hintsRemaining : 'AD'}
+              {hintsRemaining > 0 ? hintsRemaining : adBadge}
             </span>
           </div>
           <span className="text-[10px] font-semibold text-amber-300 max-w-full truncate">Hint</span>

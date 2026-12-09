@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { useAdsPaused } from '../utils/admob';
 import { buyRemoveAds, getRemoveAdsPrice, refreshEntitlement, useAdsRemoved } from '../utils/purchases';
 import { X, Trophy, ShoppingBag, Check } from 'lucide-react';
 import { ACHIEVEMENTS, SHOP, MAX_FREEZES, ProgressState, ShopItem, playerLevel } from '../utils/progress';
@@ -17,6 +18,7 @@ export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy
   const [tab, setTab] = useState<'ach' | 'shop'>('ach');
   useEffect(() => { if (isOpen) setTab(openTab ?? 'ach'); }, [isOpen, openTab]);
   const adFree = useAdsRemoved();
+  const adsOff = useAdsPaused();
   const [price, setPrice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -120,7 +122,7 @@ export const RewardsModal: React.FC<Props> = ({ isOpen, onClose, progress, onBuy
               );
             })}
 
-          {tab === 'shop' && Capacitor.isNativePlatform() && (
+          {tab === 'shop' && Capacitor.isNativePlatform() && (adFree || !adsOff) && (
             <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-cyan-500/10 border border-emerald-400/30">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 shrink-0 rounded-xl bg-white/10 flex items-center justify-center text-2xl">🚫</div>

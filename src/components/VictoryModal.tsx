@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { Capacitor } from '@capacitor/core';
 import { Star, Trophy, ArrowRight, RotateCcw, Sparkles, Film } from 'lucide-react';
 import { soundManager } from '../utils/audio';
+import { useAdsPaused } from '../utils/admob';
 import { Achievement } from '../utils/progress';
 
 interface VictoryModalProps {
@@ -38,6 +39,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   onReplay,
   onDoubleScoreWithAd,
 }) => {
+  const adsOff = useAdsPaused();
   // Buttons stay disabled briefly so a late tap from the final move can't hit them by accident
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -152,7 +154,8 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 
         {/* Engagement Action Buttons */}
         <div className="w-full flex flex-col gap-2.5">
-          {/* Double Score with Ad */}
+          {/* Double Score with Ad (hidden while ads are paused) */}
+          {!adsOff && (
           <button
             disabled={!armed}
             onClick={() => {
@@ -170,6 +173,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
               <span>Ad</span>
             </div>
           </button>
+          )}
 
           {/* Primary: Continue to Next Level (Triggers Interstitial Ad as requested!) */}
           <button
