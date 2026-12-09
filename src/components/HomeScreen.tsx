@@ -25,11 +25,12 @@ import {
 } from 'lucide-react';
 import { DailyState, liveDailyStreak } from '../utils/progress';
 import { dailyDifficultyFor, todayUTC } from '../utils/levels';
+import { CheckInCard } from './CheckInCard';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/pixelpocket.apps/';
 export const PRIVACY_URL = 'https://dpjha84.github.io/pixelpocket/colorsort/privacy.html';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.colorsort.odyssey';
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.0.9';
 
 const compact = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}K` : String(n));
 
@@ -56,6 +57,8 @@ interface HomeScreenProps {
   hasDailyLeaderboard: boolean;
   onStartDaily: () => void;
   onOpenDailyLeaderboard: () => void;
+  checkIn: { pending: number | null; claimed: number };
+  onClaimCheckIn: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -81,6 +84,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   hasDailyLeaderboard,
   onStartDaily,
   onOpenDailyLeaderboard,
+  checkIn,
+  onClaimCheckIn,
 }) => {
   const [notice, setNotice] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -235,6 +240,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
           </div>
         </div>
+
+        <CheckInCard pending={checkIn.pending} claimed={checkIn.claimed} onClaim={onClaimCheckIn} />
 
         </div>
 

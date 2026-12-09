@@ -7,8 +7,8 @@ import { generateLevel, generateDaily, dailyPoints, todayUTC, DailyConfig } from
 import { LevelConfig } from './types/game';
 import { DailyVictoryModal } from './components/DailyVictoryModal';
 import { shouldAskReview, askReview, reviewInit } from './utils/review';
-import { CheckInModal } from './components/CheckInModal';
-import { pendingDay, claimCheckIn } from './utils/checkin';
+import { CheckInCard } from './components/CheckInCard';
+import { pendingDay, claimedDays, claimCheckIn } from './utils/checkin';
 import { saveBoard, clearBoard, loadBoard as loadSavedBoard, isValidSavedBoard, isSolvedColors, SavedBoard } from './utils/boardSave';
 import { CloudSave, isValidSave, mergeSaves, hasProgress } from './utils/cloudSave';
 import { isBoardSolved, isTubeCompleted, getValidMoves, getHint } from './utils/solver';
@@ -43,7 +43,15 @@ export default function App() {
   // Player Profile & Preferences
   const [profile, setProfile] = useState<PlayerProfile>(getPlayerProfile);
   const [isMuted, setIsMuted] = useState(false);
-  const [checkInDay, setCheckInDay] = useState<number | null>(pendingDay);
+  // Daily check-in lives on a Home card with a Claim button (no popup at launch).
+  const readCheckIn = () => ({ pending: pendingDay(), claimed: claimedDays() });
+  const [checkIn, setCheckIn] = useState(readCheckIn);
+  useEffect(() => {
+    // A new local day can start while the app sits in the background: refresh when it comes back.
+    const onShow = () => { if (document.visibilityState === 'visible') setCheckIn(readCheckIn()); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, []);
   const handleClaimCheckIn = () => {
     soundManager.playClick();
     const out = claimCheckIn(progressRef.current);
@@ -51,8 +59,11 @@ export default function App() {
       setProgress(out.state);
       queueCloudSave();
       logEvent('checkin_claimed', { day: out.day + 1 });
+      const { coins, gems, freezes } = out.reward;
+      setToast(`Daily gift: +${coins} 🪙${gems ? ` +${gems} 💎` : ''}${freezes ? ` +${freezes} 🧊` : ''}`);
+      setTimeout(() => setToast(null), 2500);
     }
-    setCheckInDay(null);
+    setCheckIn(readCheckIn());
   };
   useEffect(() => { reviewInit(); }, []);
   const [reminderEnabled, setReminderEnabled] = useState(readReminder);
@@ -912,6 +923,8 @@ export default function App() {
           daily={progress.daily}
           hasDailyLeaderboard={hasDailyLeaderboard()}
           onStartDaily={() => { soundManager.playClick(); startDaily(); }}
+          checkIn={checkIn}
+          onClaimCheckIn={handleClaimCheckIn}
           onOpenDailyLeaderboard={() => {
             soundManager.playClick();
             showDailyLeaderboard().then((ok) => { if (!ok) { setToast(`Could not open the leaderboard. ${getLastIssue()}`.trim()); setTimeout(() => setToast(null), 3000); } });
@@ -1021,7 +1034,6 @@ export default function App() {
         onDoubleScoreWithAd={handleDoubleScoreWithAd}
       />
 
-      <CheckInModal isOpen={checkInDay !== null && screen === 'home'} day={checkInDay ?? 0} onClaim={handleClaimCheckIn} />
 
       <DailyVictoryModal
         isOpen={showDailyVictory && screen === 'game' && mode === 'daily'}
