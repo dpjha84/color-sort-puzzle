@@ -20,6 +20,7 @@ View your app in AI Studio: https://ai.studio/apps/8646fdab-3e8d-4c65-b77a-0ad4b
    `npm run dev`
 
 ## Android build (GitHub Actions)
-Push this repo to GitHub -> Actions -> "Android build" -> Run workflow. Download `colorsort-debug-apk` to test on a phone.
+Every push to every branch runs the "Build" workflow. Download `ColorSort-<version>-<code>-debug-apk` to test on a phone; the `release-aab` is for Play (live ads), the `release-testads-apk` is the minified build with test ads.
+Once a version is live on Play, run **Publish GitHub release** (`release.yml`) with the ID of the CI run whose AAB was uploaded: it tags that commit and attaches those exact files.
 For the Play Store AAB add repo secrets: UPLOAD_KEYSTORE_BASE64 (base64 of your .jks), KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS.
 Local: `npm install && npm run build && npx cap sync android && cd android && ./gradlew bundleRelease`
